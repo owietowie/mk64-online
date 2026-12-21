@@ -8,7 +8,12 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#if defined(_WIN32)
+#include <process.h>
+#include <windows.h>
+#else
 #include <unistd.h>
+#endif
 
 #include <fast/Fast3dWindow.h>
 #include <fast/interpreter.h>
@@ -532,7 +537,13 @@ NetPad BotPad(uint32_t frame) {
 }
 
 std::string ExecutablePath() {
-#if defined(__APPLE__)
+#if defined(_WIN32)
+    char buf[32768];
+    const DWORD n = GetModuleFileNameA(nullptr, buf, static_cast<DWORD>(sizeof(buf)));
+    if (n > 0 && n < sizeof(buf)) {
+        return std::string(buf, n);
+    }
+#elif defined(__APPLE__)
     char buf[4096];
     uint32_t size = sizeof(buf);
     if (_NSGetExecutablePath(buf, &size) == 0) {
@@ -951,7 +962,11 @@ void NetplayGame_Relaunch(const std::vector<std::string>& args) {
         argv.push_back(const_cast<char*>(a.c_str()));
     }
     argv.push_back(nullptr);
+    #if defined(_WIN32)
+    _execv(exe.c_str(), argv.data());
+    #else
     execv(exe.c_str(), argv.data());
+    #endif
     std::fprintf(stderr, "[netplay] relaunch failed\n");
     _Exit(1);
 }
