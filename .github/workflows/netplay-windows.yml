@@ -43,7 +43,7 @@ jobs:
           if (-not $source.Contains($anchor)) { throw 'NetSocket include anchor not found' }
           $source = $source.Replace($anchor, ($anchor + "`n#include <mswsock.h>`n#ifndef SIO_UDP_CONNRESET`n#define SIO_UDP_CONNRESET _WSAIOW(IOC_VENDOR, 12)`n#endif"))
           Set-Content -Path $path -Value $source -NoNewline
-          Add-Content -Path CMakeLists.txt -Value 'target_compile_options(Spaghettify PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/FIwinsock2.h>")'
+          Add-Content -Path CMakeLists.txt -Value 'target_compile_definitions(Spaghettify PRIVATE WIN32_LEAN_AND_MEAN)'
       - name: Configure CMake
         run: cmake -S . -B build/x64 -G "Visual Studio 17 2022" -T v143 -A x64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
       - name: Compile
