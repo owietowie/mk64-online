@@ -948,7 +948,11 @@ void NetplayGame_TestRelaunchHook() {
             cur += *c;
         }
     }
+#if defined(_WIN32)
+    _putenv_s("MK64_TEST_RELAUNCH", "");
+#else
     unsetenv("MK64_TEST_RELAUNCH");
+#endif
     NetplayGame_Relaunch(args);
 }
 
