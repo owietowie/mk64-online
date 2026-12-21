@@ -1,0 +1,59 @@
+name: MK64 Online Windows x64
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  port-resources:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Generate project resources (no ROM)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ git cmake ninja-build lsb-release
+          make -C torch type=release -j3
+          torch/cmake-build-release/torch pack assets spaghetti.o2r o2r
+      - uses: actions/upload-artifact@v4
+        with:
+          name: port-resources
+          path: spaghetti.o2r
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    needs: port-resources
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Configure CMake
+        run: cmake -S . -B build/x64 -G "Visual Studio 17 2022" -T v143 -A x64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+      - name: Compile
+        run: cmake --build build/x64 --config Release --parallel 4
+      - uses: actions/download-artifact@v4
+        with:
+          name: port-resources
+          path: package
+      - name: Package Windows build
+        shell: pwsh
+        run: |
+          Copy-Item build/x64/Release/Spaghettify.exe package/
+          Get-ChildItem build/x64/Release -Filter *.dll | Copy-Item -Destination package/
+          Copy-Item config.yml package/
+          Copy-Item yamls,meta package/ -Recurse
+          Copy-Item README.md package/
+          Invoke-WebRequest -Uri https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/master/gamecontrollerdb.txt -OutFile package/gamecontrollerdb.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mk64-online-windows-x64
+          path: package/
+          if-no-files-found: error
+          retention-days: 14
